@@ -914,10 +914,20 @@ function isAdPlaying() {
 let _adStart = 0;
 const AD_SKIP_DELAY = 5; // YouTube affiche "Skip" après ~5 s (si la pub est skippable)
 
+// Le security-overlay reste TOUJOURS actif (personne ne peut cliquer sur le titre /
+// partager / ouvrir YouTube). Pendant une pub on perce seulement un petit trou en bas
+// à droite, là où YouTube affiche son bouton "Skip".
+const OVERLAY_FULL = 'none';
+const OVERLAY_SKIP_HOLE = 'polygon(0 0, 100% 0, 100% 55%, 68% 55%, 68% 95%, 100% 95%, 100% 100%, 0 100%)';
+
 function setAdMode(on) {
     const wrapper = document.querySelector('.player-wrapper');
     const overlay = document.querySelector('.security-overlay');
-    if (overlay) overlay.style.pointerEvents = on ? 'none' : '';
+    if (overlay) {
+        overlay.style.pointerEvents = '';
+        overlay.style.clipPath = on ? OVERLAY_SKIP_HOLE : OVERLAY_FULL;
+        overlay.style.webkitClipPath = overlay.style.clipPath;
+    }
     if (wrapper) wrapper.classList.toggle('ad-mode', on);
 }
 
@@ -939,9 +949,11 @@ function paintSkipBtn() {
     }
 }
 
+let _adHits = 0;
 function refreshAdMode() {
     const was = _adAuto;
-    _adAuto = isAdPlaying();
+    _adHits = (isPlaying && isAdPlaying()) ? _adHits + 1 : 0;
+    _adAuto = _adHits >= 2;
     if (_adAuto && !was) _adStart = Date.now();
     setAdMode(_adAuto || _adManual);
     paintSkipBtn();

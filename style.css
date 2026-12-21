@@ -845,7 +845,6 @@ html[data-theme="light"] .subject-card{ box-shadow:0 1px 3px rgba(15,23,42,.08);
 #skipAdBtn.ad-ready:hover{ background:#c62828; color:#fff; border-color:#c62828; }
 @keyframes adPulse{ 50%{ box-shadow:0 0 0 5px rgba(229,57,53,.35); } }
 
-.player-wrapper.ad-mode .security-overlay{ pointer-events:none; }
 
 .volume-box{
   display:flex;
