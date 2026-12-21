@@ -914,11 +914,20 @@ function isAdPlaying() {
 let _adStart = 0;
 const AD_SKIP_DELAY = 5; // YouTube affiche "Skip" après ~5 s (si la pub est skippable)
 
-// Le security-overlay reste TOUJOURS actif, 100 % : aucun trou, même pendant une pub.
+// Le security-overlay reste TOUJOURS actif (personne ne peut cliquer sur le titre /
+// partager / ouvrir YouTube). Pendant une pub on perce seulement un petit trou en bas
+// à droite, là où YouTube affiche son bouton "Skip".
+const OVERLAY_FULL = 'none';
+const OVERLAY_SKIP_HOLE = 'polygon(0 0, 100% 0, 100% 55%, 68% 55%, 68% 95%, 100% 95%, 100% 100%, 0 100%)';
+
 function setAdMode(on) {
     const wrapper = document.querySelector('.player-wrapper');
     const overlay = document.querySelector('.security-overlay');
-    if (overlay) { overlay.style.pointerEvents = ''; overlay.style.clipPath = 'none'; overlay.style.webkitClipPath = 'none'; }
+    if (overlay) {
+        overlay.style.pointerEvents = '';
+        overlay.style.clipPath = on ? OVERLAY_SKIP_HOLE : OVERLAY_FULL;
+        overlay.style.webkitClipPath = overlay.style.clipPath;
+    }
     if (wrapper) wrapper.classList.toggle('ad-mode', on);
 }
 
@@ -929,14 +938,14 @@ function paintSkipBtn() {
         const left = Math.ceil(AD_SKIP_DELAY - (Date.now() - _adStart) / 1000);
         if (left > 0) {
             skipBtn.className = 'ad-wait';
-            skipBtn.textContent = '📢 Pub en cours…';
+            skipBtn.textContent = '⏳ Pub… ' + left + 's';
         } else {
-            skipBtn.className = 'ad-wait';
-            skipBtn.textContent = '📢 Pub en cours…';
+            skipBtn.className = 'ad-ready';
+            skipBtn.textContent = '⏭ Skip pub (clique "Skip" ➜ en bas à droite)';
         }
     } else {
         skipBtn.className = '';
-        skipBtn.textContent = '▶ Pas de pub';
+        skipBtn.textContent = '⏭ Skip pub';
     }
 }
 
@@ -946,7 +955,7 @@ function refreshAdMode() {
     _adHits = (isPlaying && isAdPlaying()) ? _adHits + 1 : 0;
     _adAuto = _adHits >= 2;
     if (_adAuto && !was) _adStart = Date.now();
-    setAdMode(false);
+    setAdMode(_adAuto || _adManual);
     paintSkipBtn();
 }
 
@@ -978,8 +987,15 @@ document.addEventListener('DOMContentLoaded', function () {
     skipBtn.id = 'skipAdBtn';
     skipBtn.type = 'button';
     skipBtn.textContent = '⏭ Skip pub';
-    skipBtn.title = 'Indicateur : une pub YouTube est en cours';
-    skipBtn.disabled = true;
+    skipBtn.title = 'Si une pub passe : clique ici puis sur "Skip" de YouTube';
+    skipBtn.addEventListener('click', () => {
+        if (_adAuto && (Date.now() - _adStart) / 1000 < AD_SKIP_DELAY) return; // pas encore skippable
+        _adManual = true;
+        setAdMode(true);
+        clearTimeout(_adTimer);
+        // 20 s pour cliquer sur le bouton Skip de YouTube, puis on rebloque la vidéo
+        _adTimer = setTimeout(() => { _adManual = false; refreshAdMode(); }, 20000);
+    });
     box.appendChild(skipBtn);
 
     // ----- Son -----
