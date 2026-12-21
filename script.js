@@ -543,6 +543,7 @@ function loadPdfsForSubject() {
 
 function loadVideo(chapter, index, id, element) {
     currentVideoId = id;
+    _durAdSince = 0;
     const videoTitle = document.getElementById('videoTitle');
     if (videoTitle) videoTitle.innerText = `${chapter} ➔ Séance ${index}`;
 
@@ -903,12 +904,30 @@ let _adTimer = null;
 let _adManual = false;
 let _adAuto = false;
 
+const _mainDur = {};   // durée réelle (>= 90 s) déjà vue pour chaque vidéo du cours
+let _durAdSince = 0;   // depuis quand la règle "durée courte" dit "pub"
+
 function isAdPlaying() {
     if (!(playerReady && player && typeof player.getVideoData === 'function')) return false;
     try {
+        // Règle 1 : l'id de la vidéo en lecture n'est pas celui du cours
         const d = player.getVideoData();
-        return !!(d && d.video_id && currentVideoId && d.video_id !== currentVideoId);
-    } catch (e) { return false; }
+        if (d && d.video_id && currentVideoId && d.video_id !== currentVideoId) return true;
+        // Règle 1b : l'URL de la vidéo en lecture ne contient pas l'id du cours
+        if (typeof player.getVideoUrl === 'function') {
+            const u = player.getVideoUrl() || '';
+            if (u && currentVideoId && u.indexOf(currentVideoId) === -1) return true;
+        }
+        // Règle 2 : durée courte (< 90 s) alors que la vidéo du cours est longue
+        const dur = (typeof player.getDuration === 'function') ? player.getDuration() : 0;
+        if (dur >= 90) { _mainDur[currentVideoId] = dur; _durAdSince = 0; return false; }
+        if (dur > 0 && !_mainDur[currentVideoId]) {
+            if (!_durAdSince) _durAdSince = Date.now();
+            // sécurité : une pub ne dure pas plus de 60 s -> si c'est une vraie vidéo courte, on arrête
+            return (Date.now() - _durAdSince) < 60000;
+        }
+    } catch (e) {}
+    return false;
 }
 
 let _adStart = 0;
