@@ -891,3 +891,150 @@ document.addEventListener('DOMContentLoaded', function () {
     const box = document.querySelector('.buttons-box');
     if (box) box.insertBefore(ccBtn, fsBtn);
 });
+
+
+// =====================================================================
+//  AJOUT : bouton "Skip pub" + contrôle du son (volume / mute)
+// =====================================================================
+// NB : YouTube ne permet PAS de sauter une pub par code. Le seul moyen est le
+// bouton "Skip" de YouTube lui-même. Le security-overlay bloquait ce clic, donc
+// pendant une pub on le rend transparent aux clics (pointer-events:none).
+let _adTimer = null;
+let _adManual = false;
+let _adAuto = false;
+
+function isAdPlaying() {
+    if (!(playerReady && player && typeof player.getVideoData === 'function')) return false;
+    try {
+        const d = player.getVideoData();
+        return !!(d && d.video_id && currentVideoId && d.video_id !== currentVideoId);
+    } catch (e) { return false; }
+}
+
+let _adStart = 0;
+const AD_SKIP_DELAY = 5; // YouTube affiche "Skip" après ~5 s (si la pub est skippable)
+
+function setAdMode(on) {
+    const wrapper = document.querySelector('.player-wrapper');
+    const overlay = document.querySelector('.security-overlay');
+    if (overlay) overlay.style.pointerEvents = on ? 'none' : '';
+    if (wrapper) wrapper.classList.toggle('ad-mode', on);
+}
+
+function paintSkipBtn() {
+    const skipBtn = document.getElementById('skipAdBtn');
+    if (!skipBtn) return;
+    if (_adAuto) {
+        const left = Math.ceil(AD_SKIP_DELAY - (Date.now() - _adStart) / 1000);
+        if (left > 0) {
+            skipBtn.className = 'ad-wait';
+            skipBtn.textContent = '⏳ Pub… ' + left + 's';
+        } else {
+            skipBtn.className = 'ad-ready';
+            skipBtn.textContent = '⏭ Skip pub (clique "Skip" ➜ en bas à droite)';
+        }
+    } else {
+        skipBtn.className = '';
+        skipBtn.textContent = '⏭ Skip pub';
+    }
+}
+
+function refreshAdMode() {
+    const was = _adAuto;
+    _adAuto = isAdPlaying();
+    if (_adAuto && !was) _adStart = Date.now();
+    setAdMode(_adAuto || _adManual);
+    paintSkipBtn();
+}
+
+// pendant la pub : ne pas enregistrer la progression de la pub comme progression du cours
+const _prevUpdateUIProgress2 = updateUIProgress;
+updateUIProgress = function (c, d, p) {
+    if (_adAuto) return;
+    _prevUpdateUIProgress2(c, d, p);
+};
+
+setInterval(refreshAdMode, 500);
+
+function applyVolume() {
+    if (!(playerReady && player && typeof player.setVolume === 'function')) return;
+    try {
+        const vol = parseInt(localStorage.getItem('playerVolume') || '100', 10);
+        const muted = localStorage.getItem('playerMuted') === '1';
+        player.setVolume(isNaN(vol) ? 100 : vol);
+        if (muted) player.mute(); else player.unMute();
+    } catch (e) {}
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    const box = document.querySelector('.buttons-box');
+    if (!box) return;
+
+    // ----- Skip pub -----
+    const skipBtn = document.createElement('button');
+    skipBtn.id = 'skipAdBtn';
+    skipBtn.type = 'button';
+    skipBtn.textContent = '⏭ Skip pub';
+    skipBtn.title = 'Si une pub passe : clique ici puis sur "Skip" de YouTube';
+    skipBtn.addEventListener('click', () => {
+        if (_adAuto && (Date.now() - _adStart) / 1000 < AD_SKIP_DELAY) return; // pas encore skippable
+        _adManual = true;
+        setAdMode(true);
+        clearTimeout(_adTimer);
+        // 20 s pour cliquer sur le bouton Skip de YouTube, puis on rebloque la vidéo
+        _adTimer = setTimeout(() => { _adManual = false; refreshAdMode(); }, 20000);
+    });
+    box.appendChild(skipBtn);
+
+    // ----- Son -----
+    const vol = document.createElement('div');
+    vol.className = 'volume-box';
+    const muteBtn = document.createElement('button');
+    muteBtn.id = 'muteBtn';
+    muteBtn.type = 'button';
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.id = 'volumeBar';
+    slider.min = 0; slider.max = 100; slider.step = 1;
+    slider.value = localStorage.getItem('playerVolume') || '100';
+    slider.setAttribute('aria-label', 'Volume');
+    vol.appendChild(muteBtn);
+    vol.appendChild(slider);
+    box.appendChild(vol);
+
+    const paint = () => {
+        const muted = localStorage.getItem('playerMuted') === '1' || Number(slider.value) === 0;
+        muteBtn.textContent = muted ? '🔇' : (Number(slider.value) < 50 ? '🔉' : '🔊');
+        slider.style.setProperty('--vol', (muted ? 0 : slider.value) + '%');
+    };
+    paint();
+
+    slider.addEventListener('input', () => {
+        const v = Number(slider.value);
+        localStorage.setItem('playerVolume', String(v));
+        localStorage.setItem('playerMuted', v === 0 ? '1' : '0');
+        applyVolume();
+        paint();
+    });
+    muteBtn.addEventListener('click', () => {
+        const muted = localStorage.getItem('playerMuted') === '1';
+        if (muted && Number(slider.value) === 0) {
+            slider.value = 50;
+            localStorage.setItem('playerVolume', '50');
+        }
+        localStorage.setItem('playerMuted', muted ? '0' : '1');
+        applyVolume();
+        paint();
+    });
+
+    // appliquer le volume dès que le player est prêt, et à chaque nouvelle vidéo
+    let tries = 0;
+    const waitReady = setInterval(() => {
+        if (playerReady) { applyVolume(); clearInterval(waitReady); }
+        else if (++tries > 100) clearInterval(waitReady);
+    }, 200);
+    let lastApplied = null;
+    setInterval(() => {
+        if (playerReady && lastApplied !== currentVideoId) { lastApplied = currentVideoId; applyVolume(); }
+    }, 800);
+});

@@ -831,3 +831,50 @@ html[data-theme="light"] .subject-card{ box-shadow:0 1px 3px rgba(15,23,42,.08);
 .player-wrapper:fullscreen #timeDisplay{ color:#E7EBF0; }
 .player-wrapper.hide-controls .controls-container{ opacity:0; pointer-events:none; }
 .player-wrapper.hide-controls{ cursor:none; }
+
+/* =========================================================
+   AJOUT : Skip pub + contrôle du son
+   ========================================================= */
+#skipAdBtn.ad-wait{ opacity:.6; cursor:not-allowed; }
+#skipAdBtn.ad-ready{
+  background:#e53935;
+  color:#fff;
+  border-color:#e53935;
+  animation:adPulse 1s ease-in-out infinite;
+}
+#skipAdBtn.ad-ready:hover{ background:#c62828; color:#fff; border-color:#c62828; }
+@keyframes adPulse{ 50%{ box-shadow:0 0 0 5px rgba(229,57,53,.35); } }
+
+.player-wrapper.ad-mode .security-overlay{ pointer-events:none; }
+
+.volume-box{
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+#volumeBar{
+  --vol:100%;
+  -webkit-appearance:none;
+  appearance:none;
+  width:90px;
+  height:4px;
+  border-radius:4px;
+  cursor:pointer;
+  background:linear-gradient(to right, var(--accent-warm) var(--vol), var(--border) var(--vol));
+}
+#volumeBar::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  width:12px; height:12px;
+  border-radius:50%;
+  background:var(--accent-warm);
+  cursor:pointer;
+}
+#volumeBar::-moz-range-thumb{
+  width:12px; height:12px; border:0;
+  border-radius:50%;
+  background:var(--accent-warm);
+  cursor:pointer;
+}
+.player-wrapper:fullscreen #skipAdBtn,
+.player-wrapper:fullscreen .volume-box{ color:#E7EBF0; }
+@media (max-width:640px){ #volumeBar{ width:70px; } }
