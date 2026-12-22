@@ -1,29 +1,42 @@
-// ai.js — Prof IA (Claude) par matière, avec la vidéo en cours comme contexte
+// ai.js — "Mr Rojla AI" : bouton animé dans l'en-tête + fenêtre de chat (prof IA par matière)
 (function () {
   // Même URL /exec que docs.js (Apps Script : drive-pdfs.gs + ai-proxy.gs)
   const AI_URL = "https://script.google.com/macros/s/AKfycbydQmaisc6gvRBkgxWtYKkv7C9qi6ttWDU-g-wNPwE2W160K2rD9e1kHdkCpCmh6toB/exec";
+  const NAME = "Mr Rojla AI";
 
   const subject = document.body.dataset.subject;
   if (!subject) return;
-  const noteForm = document.getElementById('noteForm');
-  const anchor = noteForm && noteForm.closest('.notes-section');
-  if (!anchor) return;
+  const header = document.querySelector('header');
+  if (!header) return;
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  const sec = document.createElement('div');
-  sec.className = 'notes-section ai-section';
-  sec.innerHTML =
-    '<h3>🤖 Prof IA <span class="ai-sub">— ' + esc(subject) + '</span></h3>' +
+  // ----- bouton dans l'en-tête (en haut, toujours visible : l'en-tête est sticky) -----
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.id = 'aiOpenBtn';
+  btn.className = 'ai-open-btn';
+  btn.innerHTML = '<span class="ai-open-icon">🤖</span> ' + NAME;
+  btn.setAttribute('aria-label', 'Ouvrir ' + NAME);
+  header.appendChild(btn);
+
+  // ----- fenêtre de chat (taille moyenne) -----
+  const panel = document.createElement('div');
+  panel.id = 'aiPanel';
+  panel.className = 'ai-panel';
+  panel.style.display = 'none';
+  panel.innerHTML =
+    '<div class="ai-head"><div class="ai-head-title">🤖 ' + NAME + '<small>' + esc(subject) + '</small></div>' +
+    '<div class="ai-head-btns"><button type="button" id="aiClear" class="ai-icon-btn" title="Nouvelle discussion">↺</button>' +
+    '<button type="button" id="aiClose" class="ai-icon-btn" title="Fermer" aria-label="Fermer">✕</button></div></div>' +
     '<div id="aiCtx" class="ai-ctx"></div>' +
     '<div id="aiLog" class="ai-log"></div>' +
     '<form id="aiForm" class="ai-form">' +
-    '<textarea id="aiInput" rows="2" maxlength="1500" placeholder="Poser une question sur le cours, un exercice, un point que tu n\'as pas compris..." required></textarea>' +
+    '<textarea id="aiInput" rows="2" maxlength="1500" placeholder="Écris ta question (derja ou français)..." required></textarea>' +
     '<button type="submit" id="aiSend">Envoyer</button></form>' +
-    '<div class="ai-foot"><button type="button" id="aiClear" class="ai-clear">Nouvelle discussion</button>' +
-    '<span>L\'IA peut se tromper : vérifie avec ton cours.</span></div>';
-  anchor.parentNode.insertBefore(sec, anchor);
+    '<div class="ai-foot">L\'IA peut se tromper : vérifie avec ton cours.</div>';
+  document.body.appendChild(panel);
 
   const log = $('aiLog'), input = $('aiInput'), send = $('aiSend'), ctx = $('aiCtx');
   const KEY = 'aiChat:' + subject;
@@ -49,22 +62,38 @@
     h = h.replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
     return h.replace(/\n/g, '<br>').replace(/<br>(<\/?pre>)/g, '$1').replace(/(<\/pre>)<br>/g, '$1');
   }
-  function bubble(role, text, id) {
+  function bubble(role, text) {
     const d = document.createElement('div');
     d.className = 'ai-msg ' + role;
-    if (id) d.id = id;
     d.innerHTML = fmt(text);
+    log.appendChild(d);
+    log.scrollTop = log.scrollHeight;
+    return d;
+  }
+  // indicateur "en train d'écrire" : 3 points colorés qui bougent
+  function typing() {
+    const d = document.createElement('div');
+    d.className = 'ai-msg assistant ai-typing';
+    d.innerHTML = '<span class="ai-dot"></span><span class="ai-dot"></span><span class="ai-dot"></span>';
     log.appendChild(d);
     log.scrollTop = log.scrollHeight;
     return d;
   }
   function redraw() {
     log.innerHTML = '';
-    if (!msgs.length) bubble('assistant', 'Salut ! Je suis ton prof IA de ' + subject + ' selon le programme tunisien. Pose-moi ta question (derja ou français).');
+    if (!msgs.length) bubble('assistant', 'Salut ! Ena ' + NAME + ', prof IA mta3 ' + subject + ' 3ala el programme tounsi. Es2elni b\'derja wala français 😊');
     msgs.forEach(m => bubble(m.role, m.content));
   }
   const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(msgs.slice(-20))); } catch (e) {} };
 
+  function setOpen(on) {
+    panel.style.display = on ? 'flex' : 'none';
+    btn.classList.toggle('open', on);
+    if (on) { redraw(); setTimeout(() => input.focus(), 50); }
+  }
+  btn.addEventListener('click', () => setOpen(panel.style.display === 'none'));
+  $('aiClose').addEventListener('click', () => setOpen(false));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && panel.style.display !== 'none') setOpen(false); });
   $('aiClear').addEventListener('click', () => { msgs = []; save(); redraw(); });
 
   $('aiForm').addEventListener('submit', async e => {
@@ -74,7 +103,7 @@
     input.value = '';
     msgs.push({ role: 'user', content: q });
     bubble('user', q);
-    const wait = bubble('assistant', '…', 'aiWait');
+    const wait = typing();
     send.disabled = true;
     try {
       const res = await fetch(AI_URL, {
@@ -97,6 +126,4 @@
   input.addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('aiForm').requestSubmit(); }
   });
-
-  redraw();
 })();
