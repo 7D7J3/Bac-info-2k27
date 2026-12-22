@@ -923,9 +923,20 @@ html[data-theme="light"] .subject-card{ box-shadow:0 1px 3px rgba(15,23,42,.08);
 .dx-viewer-frame{ width:100%; height:75vh; border:0; display:block; background:#fff; }
 @media (max-width:600px){ .dx-viewer-frame{ height:65vh; } }
 
+.dx-fs{
+  margin-left:auto; cursor:pointer; white-space:nowrap;
+  background:var(--panel-hover); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:.4rem .8rem;
+  font-family:var(--font-display); font-weight:700; font-size:.76rem;
+}
+.dx-fs:hover{ border-color:var(--accent); color:var(--accent); }
 .dx-dl{
-  margin-left:auto; text-decoration:none; white-space:nowrap;
+  margin-left:0; text-decoration:none; white-space:nowrap;
   background:var(--accent); color:#0A0E14; border-radius:8px; padding:.4rem .8rem;
   font-family:var(--font-display); font-weight:700; font-size:.76rem;
 }
 .dx-dl:hover{ filter:brightness(1.1); }
+
+.dx-frame-wrap:fullscreen{ background:#fff; width:100vw; height:100vh; }
+.dx-frame-wrap:fullscreen .dx-viewer-frame{ height:100vh; }
+.dx-frame-wrap:-webkit-full-screen{ background:#fff; width:100vw; height:100vh; }
+.dx-frame-wrap:-webkit-full-screen .dx-viewer-frame{ height:100vh; }

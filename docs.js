@@ -39,6 +39,7 @@
   viewer.style.display = 'none';
   viewer.innerHTML =
     '<div class="dx-viewer-head"><h4 id="dxTitle">Document</h4>' +
+    '<button type="button" id="dxFs" class="dx-fs">⛶ Plein écran</button>' +
     '<a id="dxDl" class="dx-dl" href="#" target="_blank" rel="noopener">⬇ Télécharger</a>' +
     '<button type="button" id="dxClose" class="pdf-preview-close" aria-label="Fermer">✕</button></div>' +
     '<div class="dx-frame-wrap"><iframe id="dxFrame" class="dx-viewer-frame" src="" title="Aperçu du document"></iframe>' +
@@ -94,6 +95,12 @@
     viewer.style.display = 'block';
     viewer.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+  $('dxFs').addEventListener('click', () => {
+    const w = viewer.querySelector('.dx-frame-wrap');
+    const fs = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fs) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
+    else { const r = w.requestFullscreen || w.webkitRequestFullscreen; if (r) r.call(w); }
+  });
   function closePdf() { viewer.style.display = 'none'; $('dxFrame').src = ''; }
   list.addEventListener('click', e => {
     const b = e.target.closest('.dx-item');
