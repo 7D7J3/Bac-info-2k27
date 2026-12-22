@@ -58,8 +58,7 @@ function doPost(e) {
 
     const video = String(body.video || '').slice(0, 200);
     const system = BASE_RULES + '\n\n' + subjPrompt +
-      (video ? '\n\nL\'élève regarde actuellement la vidéo : « ' + video + ' ». Si sa question s\'y rapporte, base-toi sur ce chapitre.' : '') +
-      context_(body.subject, msgs[msgs.length - 1].content, video, String(body.videoId || ''), body.t);
+      (video ? '\n\nL\'élève regarde actuellement la vidéo : « ' + video + ' ». Si sa question s\'y rapporte, base-toi sur ce chapitre.' : '');
 
     const model = props.getProperty('GEMINI_MODEL') || AI_MODEL;
     const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
