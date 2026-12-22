@@ -35,6 +35,8 @@
     const s = t ? t.textContent.trim() : '';
     return /^Sélectionnez/i.test(s) ? '' : s;
   }
+  function curId() { try { return typeof currentVideoId !== 'undefined' ? currentVideoId : ''; } catch (e) { return ''; } }
+  function curTime() { try { return (typeof player !== 'undefined' && player && player.getCurrentTime) ? Math.floor(player.getCurrentTime()) : 0; } catch (e) { return 0; } }
   function paintCtx() {
     const v = currentVideo();
     ctx.textContent = v ? '📺 Vidéo en cours : ' + v : '';
@@ -79,7 +81,7 @@
     try {
       const res = await fetch(AI_URL, {
         method: 'POST',
-        body: JSON.stringify({ subject: subject, video: currentVideo(), messages: msgs.slice(-10) })
+        body: JSON.stringify({ subject: subject, video: currentVideo(), videoId: curId(), t: curTime(), messages: msgs.slice(-10) })
       });
       const data = await res.json();
       wait.remove();
