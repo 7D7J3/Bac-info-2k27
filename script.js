@@ -910,20 +910,15 @@ let _durAdSince = 0;   // depuis quand la règle "durée courte" dit "pub"
 function isAdPlaying() {
     if (!(playerReady && player && typeof player.getVideoData === 'function')) return false;
     try {
+        const dur = (typeof player.getDuration === 'function') ? player.getDuration() : 0;
+        // Durée >= 120 s : c'est forcément la vraie vidéo du cours, pas une pub -> trou fermé
+        if (dur >= 120) { _mainDur[currentVideoId] = dur; _durAdSince = 0; return false; }
         // Règle 1 : l'id de la vidéo en lecture n'est pas celui du cours
         const d = player.getVideoData();
         if (d && d.video_id && currentVideoId && d.video_id !== currentVideoId) return true;
-        // Règle 1b : l'URL de la vidéo en lecture ne contient pas l'id du cours
-        if (typeof player.getVideoUrl === 'function') {
-            const u = player.getVideoUrl() || '';
-            if (u && currentVideoId && u.indexOf(currentVideoId) === -1) return true;
-        }
-        // Règle 2 : durée courte (< 90 s) alors que la vidéo du cours est longue
-        const dur = (typeof player.getDuration === 'function') ? player.getDuration() : 0;
-        if (dur >= 90) { _mainDur[currentVideoId] = dur; _durAdSince = 0; return false; }
+        // Règle 2 : durée courte alors que la vidéo du cours est longue
         if (dur > 0 && !_mainDur[currentVideoId]) {
             if (!_durAdSince) _durAdSince = Date.now();
-            // sécurité : une pub ne dure pas plus de 60 s -> si c'est une vraie vidéo courte, on arrête
             return (Date.now() - _durAdSince) < 60000;
         }
     } catch (e) {}
@@ -969,11 +964,20 @@ function paintSkipBtn() {
 }
 
 let _adHits = 0;
+let _adBlockUntil = 0;     // après un timeout, on ne ré-ouvre pas le trou pendant un moment
+let _adVideoSeen = null;
+const AD_MAX_MS = 45000;   // sécurité : le trou ne reste JAMAIS ouvert plus de 45 s d'affilée
+
 function refreshAdMode() {
+    if (_adVideoSeen !== currentVideoId) { _adVideoSeen = currentVideoId; _adBlockUntil = 0; }
     const was = _adAuto;
-    _adHits = (isPlaying && isAdPlaying()) ? _adHits + 1 : 0;
+    const hit = isPlaying && Date.now() > _adBlockUntil && isAdPlaying();
+    _adHits = hit ? _adHits + 1 : 0;
     _adAuto = _adHits >= 2;
     if (_adAuto && !was) _adStart = Date.now();
+    if (_adAuto && Date.now() - _adStart > AD_MAX_MS) {   // timeout : on referme de force
+        _adAuto = false; _adHits = 0; _adBlockUntil = Date.now() + 120000;
+    }
     setAdMode(_adAuto || _adManual);
     paintSkipBtn();
 }
