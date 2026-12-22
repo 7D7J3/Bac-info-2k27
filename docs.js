@@ -1,7 +1,7 @@
 // docs.js — Documents PDF par matière > trimestre (lus depuis le dossier Drive via drive-pdfs.gs)
 (function () {
   // URL du Web App (drive-pdfs.gs) — se termine par /exec
-  const DOCS_URL = "";
+  const DOCS_URL = "https://script.google.com/macros/s/AKfycbydQmaisc6gvRBkgxWtYKkv7C9qi6ttWDU-g-wNPwE2W160K2rD9e1kHdkCpCmh6toB/exec";
 
   // matière du site -> mots-clés du nom de dossier Drive (sans accents, minuscules)
   const SUBJECT_KEYS = {
