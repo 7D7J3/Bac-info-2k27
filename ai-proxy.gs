@@ -1,17 +1,13 @@
 /**
- * ai-proxy.gs — Prof IA (Claude) pour Bac-info-2k27
- * À AJOUTER comme NOUVEAU FICHIER dans le même projet Apps Script que drive-pdfs.gs
- * (Fichiers + > Script > nom "ai-proxy"), puis :
- *   1. Paramètres du projet (⚙) > Propriétés du script > Ajouter :
- *        ANTHROPIC_KEY = sk-ant-....   (ta clé API, elle reste secrète côté Google)
- *   2. Déployer > Gérer les déploiements > ✏️ > Version : "Nouvelle version" > Déployer
- *      (l'URL /exec reste la même)
- *
- * NB : doGet() existe déjà dans drive-pdfs.gs (liste des PDF). Ici on ajoute doPost().
+ * ai-proxy.gs — Prof IA (Google Gemini) pour Bac-info-2k27
+ * Fichier "ai-proxy" dans le même projet Apps Script que drive-pdfs.gs.
+ *   Propriétés du script :  GEMINI_KEY = ta clé (https://aistudio.google.com > Get API key)
+ *   (optionnel)             GEMINI_MODEL = nom exact du modèle si tu veux changer
+ * Puis Déployer > Gérer les déploiements > ✏️ > Nouvelle version > Déployer.
  */
-const AI_MODEL = 'claude-haiku-5-5';
-const AI_DAILY_LIMIT = 600;       // nb max de questions / jour pour TOUT le site (anti-abus)
-const AI_MAX_TOKENS = 800;
+const AI_MODEL = 'gemini-flash-latest';
+const AI_DAILY_LIMIT = 300;       // nb max de questions / jour pour TOUT le site (anti-abus)
+const AI_MAX_TOKENS = 1500;
 
 const BASE_RULES =
   "Tu es un prof particulier IA pour un élève tunisien qui prépare le Bac Sciences de l'informatique (promo 2027). " +
@@ -64,22 +60,29 @@ function doPost(e) {
     const system = BASE_RULES + '\n\n' + subjPrompt +
       (video ? '\n\nL\'élève regarde actuellement la vidéo : « ' + video + ' ». Si sa question s\'y rapporte, base-toi sur ce chapitre.' : '');
 
-    const res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
+    const model = props.getProperty('GEMINI_MODEL') || AI_MODEL;
+    const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
       method: 'post',
       contentType: 'application/json',
       muteHttpExceptions: true,
-      headers: {
-        'x-api-key': PropertiesService.getScriptProperties().getProperty('ANTHROPIC_KEY'),
-        'anthropic-version': '2023-06-01'
-      },
-      payload: JSON.stringify({ model: AI_MODEL, max_tokens: AI_MAX_TOKENS, system: system, messages: msgs })
+      headers: { 'x-goog-api-key': props.getProperty('GEMINI_KEY') },
+      payload: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: msgs.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+        generationConfig: { maxOutputTokens: AI_MAX_TOKENS, temperature: 0.5 }
+      })
     });
     const data = JSON.parse(res.getContentText());
-    if (res.getResponseCode() !== 200) return json_({ error: 'Erreur IA (' + res.getResponseCode() + ').' });
-    const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
+    if (res.getResponseCode() !== 200) {
+      const why = (data.error && data.error.message) ? String(data.error.message).slice(0, 140) : '';
+      return json_({ error: 'Erreur IA (' + res.getResponseCode() + '). ' + why });
+    }
+    const parts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+    const text = parts.map(p => p.text || '').join('\n').trim();
+    if (!text) return json_({ error: 'Réponse vide, reformule ta question.' });
     return json_({ reply: text });
   } catch (err) {
-    return json_({ error: 'Erreur serveur.' });
+    return json_({ error: 'Erreur serveur : ' + String(err).slice(0, 160) });
   }
 }
 
