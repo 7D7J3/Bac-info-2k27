@@ -39,6 +39,7 @@
   viewer.style.display = 'none';
   viewer.innerHTML =
     '<div class="dx-viewer-head"><h4 id="dxTitle">Document</h4>' +
+    '<a id="dxDl" class="dx-dl" href="#" target="_blank" rel="noopener">⬇ Télécharger</a>' +
     '<button type="button" id="dxClose" class="pdf-preview-close" aria-label="Fermer">✕</button></div>' +
     '<div class="dx-frame-wrap"><iframe id="dxFrame" class="dx-viewer-frame" src="" title="Aperçu du document"></iframe>' +
     '<div class="dx-popout-cover"></div></div>';
@@ -88,6 +89,8 @@
   function openPdf(id, name) {
     $('dxTitle').textContent = name;
     $('dxFrame').src = 'https://drive.google.com/file/d/' + id + '/preview';
+    $('dxDl').href = 'https://drive.google.com/uc?export=download&id=' + id;
+    $('dxDl').setAttribute('download', name + '.pdf');
     viewer.style.display = 'block';
     viewer.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
