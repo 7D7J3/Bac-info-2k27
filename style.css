@@ -940,3 +940,36 @@ html[data-theme="light"] .subject-card{ box-shadow:0 1px 3px rgba(15,23,42,.08);
 .dx-frame-wrap:fullscreen .dx-viewer-frame{ height:100vh; }
 .dx-frame-wrap:-webkit-full-screen{ background:#fff; width:100vw; height:100vh; }
 .dx-frame-wrap:-webkit-full-screen .dx-viewer-frame{ height:100vh; }
+
+/* =========================================================
+   Prof IA (ai.js)
+   ========================================================= */
+.ai-sub{ color:var(--text-muted); font-weight:400; font-size:.8em; }
+.ai-ctx{ font-size:.8rem; color:var(--accent); margin:4px 0 8px; }
+.ai-log{
+  max-height:420px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;
+  padding:6px 2px; margin-bottom:10px;
+}
+.ai-msg{
+  max-width:88%; padding:.6rem .85rem; border-radius:12px; font-size:.9rem; line-height:1.5;
+  word-wrap:break-word; border:1px solid var(--border);
+}
+.ai-msg.user{ align-self:flex-end; background:var(--accent-warm); color:#0A0E14; border-color:var(--accent-warm); }
+.ai-msg.assistant{ align-self:flex-start; background:var(--panel-hover); color:var(--text); }
+.ai-msg pre{ background:rgba(0,0,0,.35); padding:.6rem; border-radius:8px; overflow-x:auto; margin:6px 0; }
+.ai-msg code{ font-family:ui-monospace,Consolas,monospace; font-size:.85em; }
+.ai-msg.user code{ background:rgba(0,0,0,.12); }
+.ai-form{ display:flex; gap:8px; align-items:flex-end; }
+.ai-form textarea{
+  flex:1; resize:vertical; min-height:44px; padding:.6rem .8rem; background:var(--bg,#0f172a);
+  border:1px solid var(--border); border-radius:10px; color:var(--text); font-family:inherit;
+}
+.ai-form button{
+  background:var(--accent); color:#0A0E14; border:0; border-radius:10px; padding:.65rem 1.1rem;
+  font-family:var(--font-display); font-weight:700; cursor:pointer;
+}
+.ai-form button:disabled{ opacity:.5; cursor:wait; }
+.ai-foot{ display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:8px; font-size:.72rem; color:var(--text-muted); }
+.ai-clear{ background:none; border:1px solid var(--border); color:var(--text-muted); border-radius:8px; padding:.25rem .6rem; cursor:pointer; }
+.ai-clear:hover{ color:var(--accent); border-color:var(--accent); }
+@media (max-width:600px){ .ai-form{ flex-direction:column; align-items:stretch; } .ai-msg{ max-width:96%; } }
