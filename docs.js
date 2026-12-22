@@ -41,8 +41,8 @@
     '<div class="modal-card pdf-preview-card">' +
     '<div class="pdf-preview-header"><h2 id="dxTitle">Document</h2>' +
     '<button type="button" id="dxClose" class="pdf-preview-close" aria-label="Fermer">✕</button></div>' +
-    '<iframe id="dxFrame" class="pdf-preview-frame" src="" title="Aperçu du document"></iframe>' +
-    '<a id="dxOpen" class="btn-resume pdf-preview-openlink" href="#" target="_blank" rel="noopener">Ouvrir dans Google Drive ↗</a>' +
+    '<div class="dx-frame-wrap"><iframe id="dxFrame" class="pdf-preview-frame" src="" title="Aperçu du document"></iframe>' +
+    '<div class="dx-popout-cover"></div></div>' +
     '</div>';
   document.body.appendChild(modal);
 
@@ -89,7 +89,6 @@
   function openPdf(id, name) {
     $('dxTitle').textContent = name;
     $('dxFrame').src = 'https://drive.google.com/file/d/' + id + '/preview';
-    $('dxOpen').href = 'https://drive.google.com/file/d/' + id + '/view';
     modal.style.display = 'flex';
   }
   function closePdf() { modal.style.display = 'none'; $('dxFrame').src = ''; }

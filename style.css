@@ -905,3 +905,7 @@ html[data-theme="light"] .subject-card{ box-shadow:0 1px 3px rgba(15,23,42,.08);
 .dx-group>summary{ cursor:pointer; font-weight:600; padding:4px 0; }
 .dx-group small{ color:var(--text-muted); font-weight:400; }
 .dx-part{ margin:12px 0 4px; font-family:var(--font-display); font-weight:700; color:var(--accent-warm); }
+
+/* cache le bouton "Ouvrir dans une nouvelle fenêtre" du viewer Drive */
+.dx-frame-wrap{ position:relative; }
+.dx-popout-cover{ position:absolute; top:0; right:0; width:64px; height:64px; z-index:2; background:transparent; }
