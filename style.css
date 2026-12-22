@@ -877,3 +877,31 @@ html[data-theme="light"] .subject-card{ box-shadow:0 1px 3px rgba(15,23,42,.08);
 .player-wrapper:fullscreen #skipAdBtn,
 .player-wrapper:fullscreen .volume-box{ color:#E7EBF0; }
 @media (max-width:640px){ #volumeBar{ width:70px; } }
+
+/* =========================================================
+   Documents PDF (docs.js) : onglets par trimestre
+   ========================================================= */
+.dx-count{ color:var(--text-muted); font-weight:400; font-size:.85em; }
+.dx-tabs{ display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; }
+.dx-tab{
+  background:var(--panel-hover); color:var(--text); border:1px solid var(--border);
+  padding:.45rem .8rem; border-radius:8px; cursor:pointer;
+  font-family:var(--font-display); font-weight:600; font-size:.78rem;
+}
+.dx-tab small{ opacity:.7; font-weight:400; }
+.dx-tab:hover{ border-color:var(--accent); color:var(--accent); }
+.dx-tab.on{ background:var(--accent-warm); color:#0A0E14; border-color:var(--accent-warm); }
+.dx-search{
+  width:100%; padding:.6rem .8rem; margin:6px 0 10px; background:var(--bg,#0f172a);
+  border:1px solid var(--border); border-radius:10px; color:var(--text);
+}
+.dx-item{
+  display:block; width:100%; text-align:left; margin:4px 0; padding:.55rem .8rem;
+  background:var(--panel-hover); border:1px solid var(--border); border-radius:8px;
+  color:var(--text); cursor:pointer; font-size:.9rem;
+}
+.dx-item:hover{ border-color:var(--accent); }
+.dx-group{ margin:8px 0 8px 10px; }
+.dx-group>summary{ cursor:pointer; font-weight:600; padding:4px 0; }
+.dx-group small{ color:var(--text-muted); font-weight:400; }
+.dx-part{ margin:12px 0 4px; font-family:var(--font-display); font-weight:700; color:var(--accent-warm); }
