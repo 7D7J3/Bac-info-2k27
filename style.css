@@ -1024,3 +1024,46 @@ html[data-theme="light"] .subject-card{ box-shadow:0 1px 3px rgba(15,23,42,.08);
 /* formules KaTeX dans le chat */
 .ai-msg .katex{ font-size:1.05em; }
 .ai-msg .katex-display{ overflow-x:auto; overflow-y:hidden; padding:2px 0; margin:.5em 0; }
+
+/* =========================================================
+   Calcul de la moyenne (moyenne.html)
+   ========================================================= */
+.moy-wrap{ max-width:640px; margin:0 auto; padding:1.2rem 1rem 3rem; }
+.moy-intro{ color:var(--text-muted); font-size:.9rem; margin:0 0 1rem; }
+.moy-tabs{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+.moy-tab{
+  flex:1; min-width:100px; padding:.6rem .8rem; border-radius:10px; cursor:pointer;
+  background:var(--panel-hover); color:var(--text); border:1px solid var(--border);
+  font-family:var(--font-display); font-weight:700; font-size:.85rem;
+}
+.moy-tab:hover{ border-color:var(--accent); }
+.moy-tab.on{ background:var(--accent-warm); color:#0A0E14; border-color:var(--accent-warm); }
+.moy-card{ background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:.4rem .9rem .6rem; }
+.moy-head, .moy-row{ display:grid; grid-template-columns:1fr 54px 110px; gap:10px; align-items:center; }
+.moy-head{ font-size:.7rem; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); padding:.5rem 0; border-bottom:1px solid var(--border); }
+.moy-row{ padding:.45rem 0; border-bottom:1px dashed var(--border); }
+.moy-row:last-child{ border-bottom:0; }
+.moy-name{ font-weight:600; color:var(--text); }
+.moy-coef{ color:var(--accent); font-family:var(--font-display); font-weight:700; font-size:.85rem; }
+.moy-row input{
+  width:100%; padding:.5rem .6rem; border-radius:8px; border:1px solid var(--border);
+  background:var(--bg,#0f172a); color:var(--text); font-size:1rem; text-align:center;
+}
+.moy-row input:focus{ outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(77,208,196,.15); }
+.moy-result{
+  margin-top:16px; padding:1.1rem; text-align:center; border-radius:14px;
+  background:var(--panel); border:2px solid var(--border);
+}
+.moy-label{ font-size:.8rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em; }
+.moy-value{ font-family:var(--font-display); font-size:3rem; font-weight:800; line-height:1.1; margin:.2rem 0; color:var(--text); }
+.moy-sub{ font-size:.78rem; color:var(--text-muted); }
+.moy-result.low{ border-color:#e5484d; } .moy-result.low .moy-value{ color:#e5484d; }
+.moy-result.pass{ border-color:#E8A23D; } .moy-result.pass .moy-value{ color:#E8A23D; }
+.moy-result.ok{ border-color:#4DD0C4; } .moy-result.ok .moy-value{ color:#4DD0C4; }
+.moy-result.good{ border-color:#30a46c; } .moy-result.good .moy-value{ color:#30a46c; }
+.moy-reset{
+  display:block; margin:14px auto 0; background:none; border:1px solid var(--border); color:var(--text-muted);
+  border-radius:8px; padding:.4rem .9rem; cursor:pointer;
+}
+.moy-reset:hover{ color:var(--danger,#e5484d); border-color:var(--danger,#e5484d); }
+@media (max-width:480px){ .moy-head, .moy-row{ grid-template-columns:1fr 44px 92px; } .moy-value{ font-size:2.5rem; } }

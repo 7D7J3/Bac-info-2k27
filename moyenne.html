@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calcul de la moyenne — Rojla Info 2K27</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+      <h1>Calcul de la moyenne</h1>
+    </div>
+    <a href="index.html" class="back-btn">← Arje3 lel les matiers</a>
+  </header>
+
+  <main class="moy-wrap">
+    <p class="moy-intro">Ekteb el moyenne mta3 kol matière fi el trimestre, w el moyenne générale tetsab wahdha (section Sciences de l'informatique).</p>
+
+    <div class="moy-tabs" id="moyTabs"></div>
+
+    <div class="moy-card">
+      <div class="moy-head"><span>Matière</span><span>Coef</span><span>Moyenne /20</span></div>
+      <div id="moyRows"></div>
+    </div>
+
+    <div class="moy-result" id="moyResult">
+      <div class="moy-label" id="moyLabel">Moyenne du trimestre</div>
+      <div class="moy-value" id="moyValue">—</div>
+      <div class="moy-sub" id="moySub"></div>
+    </div>
+
+    <button type="button" class="moy-reset" id="moyReset">Effacer ce trimestre</button>
+  </main>
+
+  <script>
+    // Auth : même règle que les autres pages
+    if (localStorage.getItem('bacInfoAccessGranted') !== 'true') location.replace('signup.html');
+    try { document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') || 'dark'); } catch (e) {}
+
+    // matière -> coefficient (section Sciences de l'informatique, 4ème année)
+    const SUBJECTS = [
+      ['Mathématiques', 3], ['Algo & Programmation', 3], ['STI', 3], ['Physique-Chimie', 3],
+      ['Option', 1], ['Arabe', 1], ['Français', 1], ['Anglais', 1], ['Philosophie', 1], ['Sport', 1]
+    ];
+    const TRIMS = ['Trimestre 1', 'Trimestre 2', 'Trimestre 3'];
+    let cur = 0;
+    try { cur = Math.min(2, Math.max(0, parseInt(localStorage.getItem('moyTab') || '0', 10) || 0)); } catch (e) {}
+
+    const key = t => 'moy:' + t;
+    function load(t) { try { return JSON.parse(localStorage.getItem(key(t)) || '{}'); } catch (e) { return {}; } }
+    function save(t, v) { try { localStorage.setItem(key(t), JSON.stringify(v)); } catch (e) {} }
+
+    function paintTabs() {
+      document.getElementById('moyTabs').innerHTML = TRIMS.map((n, i) =>
+        '<button type="button" class="moy-tab' + (i === cur ? ' on' : '') + '" data-i="' + i + '">' + n + '</button>').join('');
+    }
+
+    function paintRows() {
+      const vals = load(cur);
+      document.getElementById('moyRows').innerHTML = SUBJECTS.map((s, i) =>
+        '<div class="moy-row"><span class="moy-name">' + s[0] + '</span><span class="moy-coef">×' + s[1] + '</span>' +
+        '<input type="number" inputmode="decimal" min="0" max="20" step="0.01" data-i="' + i + '" value="' +
+        (vals[i] !== undefined ? vals[i] : '') + '" placeholder="—"></div>').join('');
+    }
+
+    function compute() {
+      const vals = load(cur);
+      let pts = 0, coefs = 0, n = 0;
+      SUBJECTS.forEach((s, i) => {
+        const v = vals[i];
+        if (v !== undefined && v !== '' && !isNaN(v)) { pts += Number(v) * s[1]; coefs += s[1]; n++; }
+      });
+      const total = SUBJECTS.reduce((a, s) => a + s[1], 0);
+      const box = document.getElementById('moyResult'), val = document.getElementById('moyValue'), sub = document.getElementById('moySub');
+      document.getElementById('moyLabel').textContent = 'Moyenne du ' + TRIMS[cur].toLowerCase();
+      box.className = 'moy-result';
+      if (!n) { val.textContent = '—'; sub.textContent = 'Ekteb moyenne mta3 matière wa7da 3al a9al.'; return; }
+      const avg = pts / coefs;
+      val.textContent = avg.toFixed(2).replace('.', ',');
+      sub.textContent = n === SUBJECTS.length
+        ? 'Total : ' + pts.toFixed(2).replace('.', ',') + ' / ' + (total * 20) + ' (coefficients : ' + total + ')'
+        : 'Calculée sur ' + n + ' matière(s) sur ' + SUBJECTS.length + ' (coefficients : ' + coefs + ' / ' + total + ')';
+      box.classList.add(avg >= 14 ? 'good' : avg >= 12 ? 'ok' : avg >= 10 ? 'pass' : 'low');
+    }
+
+    document.getElementById('moyTabs').addEventListener('click', e => {
+      const b = e.target.closest('.moy-tab'); if (!b) return;
+      cur = +b.dataset.i;
+      try { localStorage.setItem('moyTab', String(cur)); } catch (err) {}
+      paintTabs(); paintRows(); compute();
+    });
+    document.getElementById('moyRows').addEventListener('input', e => {
+      const inp = e.target.closest('input'); if (!inp) return;
+      let v = inp.value.replace(',', '.');
+      const vals = load(cur);
+      if (v === '' || isNaN(v)) delete vals[inp.dataset.i];
+      else vals[inp.dataset.i] = Math.min(20, Math.max(0, Number(v)));
+      save(cur, vals); compute();
+    });
+    document.getElementById('moyReset').addEventListener('click', () => {
+      if (confirm('Effacer toutes les notes du ' + TRIMS[cur].toLowerCase() + ' ?')) { save(cur, {}); paintRows(); compute(); }
+    });
+
+    paintTabs(); paintRows(); compute();
+  </script>
+</body>
+</html>
