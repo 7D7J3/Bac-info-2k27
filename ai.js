@@ -60,13 +60,44 @@
     let h = esc(t);
     h = h.replace(/```[a-z]*\n?([\s\S]*?)```/g, (m, c) => '<pre><code>' + c + '</code></pre>');
     h = h.replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
+    h = h.replace(/^(\s*)[*-]\s+/gm, '$1• ').replace(/^#{1,4}\s*(.+)$/gm, '<b>$1</b>');
     return h.replace(/\n/g, '<br>').replace(/<br>(<\/?pre>)/g, '$1').replace(/(<\/pre>)<br>/g, '$1');
+  }
+  // formules LaTeX ($...$, $$...$$, \\(...\\)) rendues avec KaTeX (chargé à la demande)
+  function loadKatex(cb) {
+    if (window.renderMathInElement) return cb();
+    if (loadKatex.q) { loadKatex.q.push(cb); return; }
+    loadKatex.q = [cb];
+    const base = 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/';
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = base + 'katex.min.css'; document.head.appendChild(css);
+    const s1 = document.createElement('script'); s1.src = base + 'katex.min.js';
+    s1.onload = () => {
+      const s2 = document.createElement('script'); s2.src = base + 'contrib/auto-render.min.js';
+      s2.onload = () => { const q = loadKatex.q; loadKatex.q = null; q.forEach(f => f()); };
+      document.head.appendChild(s2);
+    };
+    document.head.appendChild(s1);
+  }
+  function renderMath(el) {
+    loadKatex(() => {
+      try {
+        renderMathInElement(el, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true }, { left: '\\[', right: '\\]', display: true },
+            { left: '$', right: '$', display: false }, { left: '\\(', right: '\\)', display: false }
+          ],
+          throwOnError: false
+        });
+        log.scrollTop = log.scrollHeight;
+      } catch (e) {}
+    });
   }
   function bubble(role, text) {
     const d = document.createElement('div');
     d.className = 'ai-msg ' + role;
     d.innerHTML = fmt(text);
     log.appendChild(d);
+    if (role === 'assistant' && (text.indexOf('\\') !== -1 || text.indexOf('$') !== -1)) renderMath(d);
     log.scrollTop = log.scrollHeight;
     return d;
   }

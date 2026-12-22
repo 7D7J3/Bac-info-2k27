@@ -1020,3 +1020,7 @@ html[data-theme="light"] .subject-card{ box-shadow:0 1px 3px rgba(15,23,42,.08);
 @media (prefers-reduced-motion:reduce){
   .ai-open-btn,.ai-open-icon,.ai-dot{ animation:none; }
 }
+
+/* formules KaTeX dans le chat */
+.ai-msg .katex{ font-size:1.05em; }
+.ai-msg .katex-display{ overflow-x:auto; overflow-y:hidden; padding:2px 0; margin:.5em 0; }
