@@ -47,9 +47,8 @@ function listPdfs_() {
   return out;
 }
 
-function geminiText_(parts, maxTokens) {
+function geminiText_(parts, maxTokens, model) {
   const props = PropertiesService.getScriptProperties();
-  const model = props.getProperty('GEMINI_MODEL') || AI_MODEL;
   const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
     headers: { 'x-goog-api-key': props.getProperty('GEMINI_KEY') },
@@ -57,6 +56,7 @@ function geminiText_(parts, maxTokens) {
   });
   const code = res.getResponseCode();
   if (code === 429) throw new Error('RATE');
+  if (code >= 500) throw new Error('BUSY');          // 500/502/503/504 : surcharge temporaire de Google, pas la faute du PDF
   const data = JSON.parse(res.getContentText());
   if (code !== 200) throw new Error('HTTP ' + code + ' ' + (data.error && data.error.message || ''));
   const ps = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
@@ -67,9 +67,12 @@ function buildIndex() {
   const start = Date.now();
   const f = indexFile_();
   const idx = readIndex_();
+  const props = PropertiesService.getScriptProperties();
+  const models = [props.getProperty('GEMINI_MODEL') || AI_MODEL, 'gemini-flash-lite-latest'];
   const done = {}; idx.docs.forEach(d => done[d.id] = 1);
   const todo = listPdfs_().filter(p => !done[p.id] && (idx.fails[p.id] || 0) < 3);
   Logger.log('Déjà indexés : ' + idx.docs.length + ' | restants : ' + todo.length);
+  let busyInARow = 0;
 
   for (const p of todo) {
     if (Date.now() - start > 4.5 * 60 * 1000) { Logger.log('Pause (temps), la suite au prochain passage.'); return; }
@@ -77,12 +80,25 @@ function buildIndex() {
       const blob = DriveApp.getFileById(p.id).getBlob();
       const bytes = blob.getBytes();
       if (bytes.length > 15 * 1024 * 1024) { idx.fails[p.id] = 3; Logger.log('Trop gros, ignoré : ' + p.name); f.setContent(JSON.stringify(idx)); continue; }
-      const text = geminiText_([
+      const parts = [
         { text: "Voici un document de la plateforme de révision du Bac tunisien (matière : " + p.subject + ", dossier : " + p.path + "). " +
                 "Écris en français une fiche texte fidèle : 1) type de document (cours, série, correction) et chapitre ; 2) notions, définitions, formules et méthodes clés ; " +
                 "3) pour chaque exercice : énoncé résumé et, si une correction est présente, la méthode et le résultat. N'invente rien. Maximum 900 mots." },
         { inlineData: { mimeType: 'application/pdf', data: Utilities.base64Encode(bytes) } }
-      ], 2000);
+      ];
+      let text = null, busy = false;
+      for (const m of models) {                       // essaie le modèle principal, puis le modèle "lite"
+        try { text = geminiText_(parts, 2000, m); busy = false; break; }
+        catch (e) { if (String(e).indexOf('BUSY') !== -1) { busy = true; continue; } throw e; }
+      }
+      if (busy) {                                      // Google est surchargé : on NE compte PAS d'échec
+        busyInARow++;
+        Logger.log('Google surchargé (503), on réessaie : ' + p.name);
+        if (busyInARow >= 3) { Logger.log('Toujours surchargé, on réessaiera au prochain passage.'); return; }
+        Utilities.sleep(20000);
+        continue;
+      }
+      busyInARow = 0;
       if (text) idx.docs.push({ id: p.id, name: p.name, path: p.path, subject: p.subject, text: text });
       else idx.fails[p.id] = (idx.fails[p.id] || 0) + 1;
       f.setContent(JSON.stringify(idx));
