@@ -33,18 +33,17 @@
     '<div id="dxList"></div>';
   anchor.parentNode.insertBefore(sec, anchor);
 
-  // ----- modale d'aperçu -----
-  const modal = document.createElement('div');
-  modal.className = 'modal-overlay';
-  modal.style.display = 'none';
-  modal.innerHTML =
-    '<div class="modal-card pdf-preview-card">' +
-    '<div class="pdf-preview-header"><h2 id="dxTitle">Document</h2>' +
+  // ----- lecteur PDF : s'ouvre juste sous la vidéo -----
+  const viewer = document.createElement('div');
+  viewer.className = 'dx-viewer';
+  viewer.style.display = 'none';
+  viewer.innerHTML =
+    '<div class="dx-viewer-head"><h4 id="dxTitle">Document</h4>' +
     '<button type="button" id="dxClose" class="pdf-preview-close" aria-label="Fermer">✕</button></div>' +
-    '<div class="dx-frame-wrap"><iframe id="dxFrame" class="pdf-preview-frame" src="" title="Aperçu du document"></iframe>' +
-    '<div class="dx-popout-cover"></div></div>' +
-    '</div>';
-  document.body.appendChild(modal);
+    '<div class="dx-frame-wrap"><iframe id="dxFrame" class="dx-viewer-frame" src="" title="Aperçu du document"></iframe>' +
+    '<div class="dx-popout-cover"></div></div>';
+  const ctrl = document.querySelector('.controls-container');
+  if (ctrl) ctrl.after(viewer); else sec.before(viewer);
 
   const list = $('dxList'), tabs = $('dxTabs'), search = $('dxSearch'), count = $('dxCount');
   let parts = [];          // [{name, node}]  un onglet par trimestre / sous-dossier
@@ -89,15 +88,15 @@
   function openPdf(id, name) {
     $('dxTitle').textContent = name;
     $('dxFrame').src = 'https://drive.google.com/file/d/' + id + '/preview';
-    modal.style.display = 'flex';
+    viewer.style.display = 'block';
+    viewer.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  function closePdf() { modal.style.display = 'none'; $('dxFrame').src = ''; }
+  function closePdf() { viewer.style.display = 'none'; $('dxFrame').src = ''; }
   list.addEventListener('click', e => {
     const b = e.target.closest('.dx-item');
     if (b) openPdf(b.dataset.id, b.dataset.name);
   });
   $('dxClose').addEventListener('click', closePdf);
-  modal.addEventListener('click', e => { if (e.target === modal) closePdf(); });
 
   function msg(t) { list.innerHTML = '<p class="notes-empty">' + t + '</p>'; }
 
